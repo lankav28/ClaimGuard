@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Create account{% endblock %}
+{% block content %}
+<section class="auth-layout"><div class="auth-aside"><div class="eyebrow">GET STARTED</div><h1>Start with a<br><span>clearer process.</span></h1><p>Create your ClaimGuard customer account to submit and track vehicle insurance claims.</p><div class="auth-aside-note">One place for claim submission, evidence and review.</div></div>
+<div class="auth-card"><div class="auth-heading"><span class="eyebrow">NEW CUSTOMER ACCOUNT</span><h2>Create your account</h2><p>Fill in your details below.</p></div>
+<form method="post" class="form-stack">
+<label>Full name<input name="name" placeholder="Your full name" autocomplete="name" required></label>
+<label>Email address<input type="email" name="email" placeholder="you@example.com" autocomplete="email" required></label>
+<label>Password<input type="password" name="password" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" required></label>
+<label>Confirm password<input type="password" name="confirm_password" placeholder="Enter your password again" autocomplete="new-password" minlength="8" required></label>
+<button class="btn btn-primary btn-full" type="submit">Create customer account <span>↗</span></button>
+</form>
+<div class="auth-switch">Already registered? <a href="{{ url_for('login') }}">Log in</a></div>
+<div class="auth-role-note"><strong>Are you an insurance officer?</strong><p>Officer accounts are created by the project administrator. Use the same login page after your account has been created.</p></div>
+</div></section>
+{% endblock %}

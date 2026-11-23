@@ -1,0 +1,15 @@
+<aside class="sidebar">
+  <div class="side-label">WORKSPACE</div>
+  {% if role == 'officer' %}
+    <a class="side-link {% if active == 'dashboard' %}active{% endif %}" href="{{ url_for('officer_dashboard') }}">▦ <span>Overview</span></a>
+    <a class="side-link {% if active == 'claims' %}active{% endif %}" href="{{ url_for('officer_claims') }}">▤ <span>All claims</span><b class="side-count">8</b></a>
+  {% else %}
+    <a class="side-link {% if active == 'dashboard' %}active{% endif %}" href="{{ url_for('customer_dashboard') }}">▦ <span>Dashboard</span></a>
+    <a class="side-link {% if active == 'submit' %}active{% endif %}" href="{{ url_for('submit_claim') }}">＋ <span>Submit a claim</span></a>
+    <a class="side-link {% if active == 'claims' %}active{% endif %}" href="{{ url_for('customer_claims') }}">▤ <span>My claims</span></a>
+  {% endif %}
+  <div class="side-label side-label-spaced">ACCOUNT</div>
+  <a class="side-link" href="{{ url_for('home') }}">⌂ <span>Back to website</span></a>
+  <form method="post" action="{{ url_for('logout') }}" class="sidebar-logout-form"><button class="side-link side-button" type="submit">↪ <span>Log out</span></button></form>
+  <div class="sidebar-help"><div class="help-icon">?</div><strong>Need help?</strong><p>Contact the ClaimGuard support team for assistance.</p><a href="mailto:support@example.com">Contact support ↗</a></div>
+</aside>

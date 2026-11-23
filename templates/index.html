@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}AI Insurance Claim Verification{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <div class="eyebrow"><span class="pulse"></span> AI-POWERED CLAIM REVIEW PLATFORM</div>
+    <h1>Insurance claims,<br><span>made clearer.</span></h1>
+    <p class="hero-lead">A smarter way to review vehicle damage evidence, identify unusual claim patterns and support faster insurance decisions.</p>
+    <div class="hero-actions"><a class="btn btn-primary" href="{{ url_for('register') }}">Start a claim <span>↗</span></a><a class="btn btn-light" href="#how-it-works">Explore how it works</a></div>
+    <div class="hero-proof"><div class="avatar-stack"><i>AI</i><i>CV</i><i>✓</i></div><span>Computer Vision · Security · Claim insights</span></div>
+  </div>
+  <div class="hero-visual">
+    <div class="visual-glow"></div>
+    <div class="analysis-card">
+      <div class="analysis-top"><span class="tiny-label">CLAIM ANALYSIS PREVIEW</span><span class="status-pill status-review">DEMO</span></div>
+      <div class="car-scene"><div class="car-shape"><div class="car-window"></div><div class="car-wheel wheel-one"></div><div class="car-wheel wheel-two"></div><span class="damage-box"></span></div><span class="scan-line"></span></div>
+      <div class="analysis-caption"><div><strong>Vehicle image review</strong><small>Illustrative interface preview</small></div><span class="scan-icon">⌕</span></div>
+      <div class="analysis-metrics"><div><small>Damage area</small><strong>Detected*</strong></div><div><small>Evidence check</small><strong>Pending</strong></div></div>
+      <p class="demo-disclaimer">*Illustrative sample only — no real AI analysis is performed in this template.</p>
+    </div>
+    <div class="float-chip chip-one"><span class="chip-dot green-dot"></span> Evidence review</div>
+    <div class="float-chip chip-two"><span class="chip-shield">✓</span> Secure workflow</div>
+  </div>
+</section>
+
+<section class="trust-strip"><span>ONE CONNECTED WORKFLOW</span><b>Claim submission</b><i>→</i><b>Image analysis</b><i>→</i><b>Evidence checks</b><i>→</i><b>Officer review</b></section>
+
+<section class="section" id="how-it-works">
+  <div class="section-heading"><div class="eyebrow">SIMPLE PROCESS</div><h2>From accident to assessment.</h2><p>ClaimGuard brings the key steps of claim review into one organised workspace.</p></div>
+  <div class="steps-grid">
+    <article class="step-card"><span class="step-number">01</span><div class="step-icon">↑</div><h3>Submit evidence</h3><p>Customers provide accident details, vehicle information, photos and supporting documents.</p></article>
+    <article class="step-card"><span class="step-number">02</span><div class="step-icon">⌕</div><h3>Analyse damage</h3><p>Computer Vision can help identify visible damage and classify image content.</p></article>
+    <article class="step-card"><span class="step-number">03</span><div class="step-icon">◇</div><h3>Check evidence</h3><p>Security checks can flag duplicate files, suspicious activity and possible inconsistencies.</p></article>
+    <article class="step-card"><span class="step-number">04</span><div class="step-icon">✓</div><h3>Review the claim</h3><p>An authorised officer reviews the findings and makes the final claim decision.</p></article>
+  </div>
+</section>
+
+<section class="feature-section" id="features">
+  <div class="feature-copy"><div class="eyebrow">BUILT AROUND THREE SPECIALISATIONS</div><h2>Three capabilities.<br><span>One platform.</span></h2><p>ClaimGuard combines image understanding, secure evidence handling and an accessible web experience.</p><a class="text-link" href="{{ url_for('login') }}">Explore the demo workspace ↗</a></div>
+  <div class="feature-list">
+    <div class="feature-row"><span class="feature-icon blue-icon">⌕</span><div><h3>Computer Vision</h3><p>Vehicle image analysis and visible damage classification.</p></div><span class="feature-arrow">↗</span></div>
+    <div class="feature-row"><span class="feature-icon green-icon">◇</span><div><h3>Cybersecurity</h3><p>Secure access, evidence integrity checks and suspicious activity flags.</p></div><span class="feature-arrow">↗</span></div>
+    <div class="feature-row"><span class="feature-icon purple-icon">▦</span><div><h3>Full-Stack Platform</h3><p>Customer claim portal and insurance officer workspace.</p></div><span class="feature-arrow">↗</span></div>
+  </div>
+</section>
+<section class="cta-section" id="about"><div><div class="eyebrow">CLAIMGUARD PROJECT</div><h2>Make every claim easier to review.</h2><p>A student project prototype exploring AI-assisted vehicle insurance claim verification.</p></div><a class="btn btn-white" href="{{ url_for('register') }}">Get started ↗</a></section>
+{% endblock %}

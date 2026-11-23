@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Submit a claim{% endblock %}
+{% block content %}
+<div class="app-layout">{% set role='customer' %}{% set active='submit' %}{% include 'components/sidebar.html' %}
+<section class="app-main narrow-main"><div class="page-heading"><div class="eyebrow">CLAIM SUBMISSION</div><h1>Submit a new claim</h1><p>Share the accident details and supporting evidence below.</p></div>
+<form method="post" enctype="multipart/form-data" class="content-card form-stack claim-form">
+<div class="form-section-title"><span>01</span><div><h2>Vehicle information</h2><p>Tell us about the vehicle involved.</p></div></div>
+<div class="form-grid"><label>Vehicle make and model<input name="vehicle" placeholder="e.g. Hyundai i20" required></label><label>Registration number<input name="registration" placeholder="e.g. KA 01 AB 1234" required></label><label>Policy number<input name="policy" placeholder="Enter policy number" required></label><label>Accident date<input type="date" name="accident_date" required></label></div>
+<div class="form-divider"></div><div class="form-section-title"><span>02</span><div><h2>Accident details</h2><p>Describe what happened.</p></div></div>
+<label>Accident location<input name="location" placeholder="Enter accident location"></label><label>Describe the incident<textarea name="description" rows="4" placeholder="Briefly describe the accident and visible damage..." required></textarea></label>
+<div class="form-divider"></div><div class="form-section-title"><span>03</span><div><h2>Upload evidence</h2><p>Add photographs and relevant documents.</p></div></div>
+<label class="upload-box"><input type="file" name="evidence" multiple accept="image/*,.pdf"><span class="upload-icon">↑</span><strong>Choose files to upload</strong><small>Vehicle photos or PDF documents · Demo UI only</small></label>
+<div class="form-actions"><a class="btn btn-light" href="{{ url_for('customer_dashboard') }}">Cancel</a><button class="btn btn-primary" type="submit">Submit claim ↗</button></div>
+</form></section></div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Log in{% endblock %}
+{% block content %}
+<section class="auth-layout"><div class="auth-aside"><div class="eyebrow">WELCOME BACK</div><h1>Your claim journey,<br><span>all in one place.</span></h1><p>Sign in to access your ClaimGuard workspace. Customers and insurance officers use the same secure login.</p><div class="auth-aside-note">“Clear evidence. Secure review. Better decisions.”</div></div>
+<div class="auth-card"><div class="auth-heading"><span class="eyebrow">ACCOUNT ACCESS</span><h2>Log in to ClaimGuard</h2><p>Enter your registered email and password.</p></div>
+<form method="post" class="form-stack">
+<label>Email address<input type="email" name="email" placeholder="you@example.com" autocomplete="email" required></label>
+<label>Password<input type="password" name="password" placeholder="Enter your password" autocomplete="current-password" required></label>
+<button class="btn btn-primary btn-full" type="submit">Log in <span>↗</span></button>
+</form>
+<div class="auth-switch">New to ClaimGuard? <a href="{{ url_for('register') }}">Create a customer account</a></div>
+<div class="auth-role-note"><strong>One login for both roles</strong><p>After authentication, ClaimGuard automatically opens the customer or insurance officer dashboard based on your registered account role.</p></div>
+</div></section>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Customer dashboard{% endblock %}
+{% block content %}
+<div class="app-layout">{% set role='customer' %}{% set active='dashboard' %}{% include 'components/sidebar.html' %}
+<section class="app-main"><div class="app-topline"><div><div class="eyebrow">CUSTOMER WORKSPACE</div><h1>Good morning, Alex <span class="wave">✦</span></h1><p>Here is an overview of your insurance claims.</p></div><a class="btn btn-primary" href="{{ url_for('submit_claim') }}">＋ Submit a claim</a></div>
+<div class="stat-grid"><div class="stat-card"><span>Total claims</span><strong>04</strong><small class="stat-neutral">Across your account</small></div><div class="stat-card"><span>Under review</span><strong>02</strong><small class="stat-blue">Awaiting assessment</small></div><div class="stat-card"><span>Approved</span><strong>01</strong><small class="stat-green">Decision completed</small></div><div class="stat-card"><span>Need attention</span><strong>01</strong><small class="stat-orange">Check claim details</small></div></div>
+<div class="content-card"><div class="card-heading"><div><h2>Recent claims</h2><p>Track the latest updates to your submissions.</p></div><a class="text-link" href="{{ url_for('customer_claims') }}">View all →</a></div>
+<div class="table-wrap"><table><thead><tr><th>CLAIM ID</th><th>VEHICLE</th><th>DATE SUBMITTED</th><th>STATUS</th><th></th></tr></thead><tbody>
+<tr><td class="strong-cell">CG-1024</td><td>Hyundai i20</td><td>12 Nov 2026</td><td><span class="badge badge-review">Under review</span></td><td><a href="{{ url_for('customer_claims') }}">View</a></td></tr>
+<tr><td class="strong-cell">CG-1018</td><td>Honda City</td><td>08 Nov 2026</td><td><span class="badge badge-approved">Approved</span></td><td><a href="{{ url_for('customer_claims') }}">View</a></td></tr>
+<tr><td class="strong-cell">CG-1009</td><td>Tata Nexon</td><td>02 Nov 2026</td><td><span class="badge badge-attention">Action needed</span></td><td><a href="{{ url_for('customer_claims') }}">View</a></td></tr>
+</tbody></table></div></div>
+<div class="info-banner"><span class="info-symbol">i</span><div><strong>Demo workspace</strong><p>The information shown is sample content for the website template. Real accounts and claim records will be connected to the database later.</p></div></div>
+</section></div>
+{% endblock %}
