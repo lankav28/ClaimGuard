@@ -1,14 +1,303 @@
-{% extends "base.html" %}{% block title %}Submit a claim{% endblock %}
+
+{% extends "base.html" %}
+
+{% block title %}Submit a Claim{% endblock %}
+
 {% block content %}
-<div class="app-layout">{% set role='customer' %}{% set active='submit' %}{% include 'components/sidebar.html' %}
-<section class="app-main narrow-main"><div class="page-heading"><div class="eyebrow">CLAIM SUBMISSION</div><h1>Submit a new claim</h1><p>Share the accident details and supporting evidence below.</p></div>
-<form method="post" enctype="multipart/form-data" class="content-card form-stack claim-form">
-<div class="form-section-title"><span>01</span><div><h2>Vehicle information</h2><p>Tell us about the vehicle involved.</p></div></div>
-<div class="form-grid"><label>Vehicle make and model<input name="vehicle" placeholder="e.g. Hyundai i20" required></label><label>Registration number<input name="registration" placeholder="e.g. KA 01 AB 1234" required></label><label>Policy number<input name="policy" placeholder="Enter policy number" required></label><label>Accident date<input type="date" name="accident_date" required></label></div>
-<div class="form-divider"></div><div class="form-section-title"><span>02</span><div><h2>Accident details</h2><p>Describe what happened.</p></div></div>
-<label>Accident location<input name="location" placeholder="Enter accident location"></label><label>Describe the incident<textarea name="description" rows="4" placeholder="Briefly describe the accident and visible damage..." required></textarea></label>
-<div class="form-divider"></div><div class="form-section-title"><span>03</span><div><h2>Upload evidence</h2><p>Add photographs and relevant documents.</p></div></div>
-<label class="upload-box"><input type="file" name="evidence" multiple accept="image/*,.pdf"><span class="upload-icon">↑</span><strong>Choose files to upload</strong><small>Vehicle photos or PDF documents · Demo UI only</small></label>
-<div class="form-actions"><a class="btn btn-light" href="{{ url_for('customer_dashboard') }}">Cancel</a><button class="btn btn-primary" type="submit">Submit claim ↗</button></div>
-</form></section></div>
+
+<div class="app-layout">
+    {% set role='customer' %}
+    {% set active='submit' %}
+    {% include 'components/sidebar.html' %}
+
+    <section class="app-main narrow-main">
+
+        <div class="page-heading">
+            <div class="eyebrow">CLAIM SUBMISSION</div>
+            <h1>Submit a new claim</h1>
+            <p>Provide your vehicle information, accident details and supporting evidence.</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form
+            method="POST"
+            enctype="multipart/form-data"
+            class="content-card form-stack claim-form"
+            id="claimForm"
+        >
+
+            <!-- VEHICLE INFORMATION -->
+            <div class="form-section-title">
+                <span>01</span>
+                <div>
+                    <h2>Vehicle information</h2>
+                    <p>Enter the details of the insured vehicle.</p>
+                </div>
+            </div>
+
+            <div class="form-grid">
+
+                <label>
+                    Vehicle make and model *
+                    <input
+                        type="text"
+                        name="vehicle"
+                        placeholder="e.g. Hyundai i20"
+                        maxlength="120"
+                        required
+                    >
+                </label>
+
+                <label>
+                    Vehicle registration number *
+                    <input
+                        type="text"
+                        name="registration"
+                        id="registration"
+                        placeholder="e.g. KA 01 AB 1234"
+                        maxlength="20"
+                        pattern="[A-Za-z]{2}[\s-]?[0-9]{1,2}[\s-]?[A-Za-z]{1,3}[\s-]?[0-9]{1,4}"
+                        title="Enter a valid Indian vehicle registration number."
+                        required
+                    >
+                </label>
+
+                <label>
+                    Insurance policy number *
+                    <input
+                        type="text"
+                        name="policy"
+                        placeholder="Enter your policy number"
+                        maxlength="100"
+                        required
+                    >
+                </label>
+
+                <label>
+                    Accident date *
+                    <input
+                        type="date"
+                        name="accident_date"
+                        id="accidentDate"
+                        required
+                    >
+                </label>
+
+            </div>
+
+            <div class="form-divider"></div>
+
+            <!-- ACCIDENT DETAILS -->
+            <div class="form-section-title">
+                <span>02</span>
+                <div>
+                    <h2>Accident details</h2>
+                    <p>Explain where and how the accident occurred.</p>
+                </div>
+            </div>
+
+            <label>
+                Accident location *
+                <input
+                    type="text"
+                    name="location"
+                    placeholder="Enter accident location"
+                    maxlength="255"
+                    required
+                >
+            </label>
+
+            <label>
+                Describe the incident *
+                <textarea
+                    name="description"
+                    rows="5"
+                    minlength="20"
+                    maxlength="5000"
+                    placeholder="Describe how the accident happened and the visible vehicle damage..."
+                    required
+                ></textarea>
+                <small>Minimum 20 characters and maximum 5000 characters.</small>
+            </label>
+
+            <div class="form-divider"></div>
+
+            <!-- EVIDENCE -->
+            <div class="form-section-title">
+                <span>03</span>
+                <div>
+                    <h2>Upload evidence</h2>
+                    <p>Upload photographs of the vehicle damage.</p>
+                </div>
+            </div>
+
+            <label class="upload-box" for="evidence">
+                <input
+                    type="file"
+                    name="evidence"
+                    id="evidence"
+                    multiple
+                    accept=".jpg,.jpeg,.png,.webp,.pdf"
+                    required
+                >
+
+                <span class="upload-icon">↑</span>
+                <strong>Choose files to upload</strong>
+                <small>
+                    JPG, JPEG, PNG, WEBP or PDF.
+                    At least one vehicle photograph is required.
+                </small>
+                <small>Maximum 5 files, 10 MB each.</small>
+            </label>
+
+            <div id="fileList" aria-live="polite"></div>
+
+            <div class="form-divider"></div>
+
+            <div class="info-banner">
+                <span class="info-symbol">i</span>
+                <div>
+                    <strong>Before submitting</strong>
+                    <p>
+                        Make sure that the information is accurate
+                        and that the uploaded photographs clearly
+                        show the vehicle damage.
+                    </p>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a
+                    class="btn btn-light"
+                    href="{{ url_for('customer_dashboard') }}"
+                >
+                    Cancel
+                </a>
+
+                <button
+                    class="btn btn-primary"
+                    type="submit"
+                    id="submitButton"
+                >
+                    Submit claim ↗
+                </button>
+            </div>
+
+        </form>
+
+    </section>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const dateInput = document.getElementById("accidentDate");
+    const fileInput = document.getElementById("evidence");
+    const fileList = document.getElementById("fileList");
+    const form = document.getElementById("claimForm");
+
+    // Prevent future accident dates
+    const today = new Date();
+    const localToday = new Date(
+        today.getTime() - today.getTimezoneOffset() * 60000
+    ).toISOString().split("T")[0];
+
+    dateInput.max = localToday;
+
+    // File validation and preview list
+    fileInput.addEventListener("change", function () {
+
+        fileList.innerHTML = "";
+
+        const files = Array.from(fileInput.files);
+        const allowed = ["jpg", "jpeg", "png", "webp", "pdf"];
+        const maxSize = 10 * 1024 * 1024;
+
+        if (files.length > 5) {
+            alert("You can upload a maximum of 5 files.");
+            fileInput.value = "";
+            return;
+        }
+
+        let hasImage = false;
+
+        for (const file of files) {
+
+            const extension = file.name.split(".").pop().toLowerCase();
+
+            if (!allowed.includes(extension)) {
+                alert("Unsupported file type: " + file.name);
+                fileInput.value = "";
+                fileList.innerHTML = "";
+                return;
+            }
+
+            if (file.size > maxSize) {
+                alert(file.name + " exceeds the 10 MB limit.");
+                fileInput.value = "";
+                fileList.innerHTML = "";
+                return;
+            }
+
+            if (file.size === 0) {
+                alert("Empty files cannot be uploaded.");
+                fileInput.value = "";
+                return;
+            }
+
+            if (["jpg", "jpeg", "png", "webp"].includes(extension)) {
+                hasImage = true;
+            }
+
+            const item = document.createElement("p");
+            item.textContent =
+                file.name + " (" + (file.size / 1024 / 1024).toFixed(2) + " MB)";
+
+            fileList.appendChild(item);
+        }
+
+        if (files.length > 0 && !hasImage) {
+            alert("Please include at least one vehicle damage photograph.");
+            fileInput.value = "";
+            fileList.innerHTML = "";
+        }
+    });
+
+    // Final client-side validation
+    form.addEventListener("submit", function (event) {
+
+        if (!form.checkValidity()) {
+            event.preventDefault();
+            form.reportValidity();
+            return;
+        }
+
+        if (!fileInput.files.length) {
+            event.preventDefault();
+            alert("Please upload at least one damage photograph.");
+            return;
+        }
+
+        const hasImage = Array.from(fileInput.files).some(file => {
+            return /\.(jpg|jpeg|png|webp)$/i.test(file.name);
+        });
+
+        if (!hasImage) {
+            event.preventDefault();
+            alert("At least one vehicle damage photograph is required.");
+        }
+    });
+
+});
+</script>
+
 {% endblock %}

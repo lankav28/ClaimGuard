@@ -1,12 +1,134 @@
-{% extends "base.html" %}{% block title %}My claims{% endblock %}
+
+{% extends "base.html" %}
+
+{% block title %}My Claims{% endblock %}
+
 {% block content %}
-<div class="app-layout">{% set role='customer' %}{% set active='claims' %}{% include 'components/sidebar.html' %}
-<section class="app-main"><div class="app-topline"><div><div class="eyebrow">CLAIM HISTORY</div><h1>My claims</h1><p>View the status of your submitted insurance claims.</p></div><a class="btn btn-primary" href="{{ url_for('submit_claim') }}">＋ New claim</a></div>
-<div class="content-card"><div class="card-heading"><div><h2>All submissions</h2><p>Sample records for the interface preview.</p></div><select class="compact-select"><option>All statuses</option><option>Under review</option><option>Approved</option></select></div>
-<div class="table-wrap"><table><thead><tr><th>CLAIM ID</th><th>VEHICLE</th><th>SUBMITTED</th><th>STATUS</th><th>UPDATE</th></tr></thead><tbody>
-<tr><td class="strong-cell">CG-1024</td><td>Hyundai i20</td><td>12 Nov 2026</td><td><span class="badge badge-review">Under review</span></td><td>Evidence analysis pending</td></tr>
-<tr><td class="strong-cell">CG-1018</td><td>Honda City</td><td>08 Nov 2026</td><td><span class="badge badge-approved">Approved</span></td><td>Review completed</td></tr>
-<tr><td class="strong-cell">CG-1009</td><td>Tata Nexon</td><td>02 Nov 2026</td><td><span class="badge badge-attention">Action needed</span></td><td>Additional details requested</td></tr>
-<tr><td class="strong-cell">CG-0987</td><td>Maruti Baleno</td><td>25 Oct 2026</td><td><span class="badge badge-closed">Closed</span></td><td>Claim closed</td></tr>
-</tbody></table></div></div></section></div>
+
+<div class="app-layout">
+
+    {% set role='customer' %}
+    {% set active='claims' %}
+    {% include 'components/sidebar.html' %}
+
+    <section class="app-main">
+
+        <div class="app-topline">
+            <div>
+                <div class="eyebrow">CLAIM HISTORY</div>
+                <h1>My claims</h1>
+                <p>View and track your submitted insurance claims.</p>
+            </div>
+
+            <a class="btn btn-primary" href="{{ url_for('submit_claim') }}">
+                + New claim
+            </a>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="content-card">
+
+            <div class="card-heading">
+                <div>
+                    <h2>All submissions</h2>
+                    <p>Your claims retrieved from the database.</p>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>CLAIM ID</th>
+                            <th>VEHICLE</th>
+                            <th>REGISTRATION</th>
+                            <th>ACCIDENT DATE</th>
+                            <th>SUBMITTED</th>
+                            <th>STATUS</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for claim in claims %}
+
+                        <tr>
+                            <td class="strong-cell">
+                                {{ claim.claim_reference }}
+                            </td>
+
+                            <td>{{ claim.vehicle }}</td>
+
+                            <td>{{ claim.registration }}</td>
+
+                            <td>
+                                {{ claim.accident_date.strftime('%d %b %Y') }}
+                            </td>
+
+                            <td>
+                                {% if claim.submitted_at %}
+                                    {{ claim.submitted_at.strftime('%d %b %Y') }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if claim.status == "Approved" %}
+                                    <span class="badge badge-approved">
+                                        Approved
+                                    </span>
+                                {% elif claim.status == "Rejected" %}
+                                    <span class="badge badge-closed">
+                                        Rejected
+                                    </span>
+                                {% elif claim.status == "Action Required" %}
+                                    <span class="badge badge-attention">
+                                        Action Required
+                                    </span>
+                                {% else %}
+                                    <span class="badge badge-review">
+                                        {{ claim.status }}
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="6" style="text-align:center; padding:35px;">
+                                <strong>No claims submitted yet.</strong>
+                                <p>Submit your first insurance claim to see it here.</p>
+                                <a href="{{ url_for('submit_claim') }}">
+                                    Submit a claim
+                                </a>
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
 {% endblock %}
