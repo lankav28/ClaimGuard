@@ -12,7 +12,7 @@ from flask import (
     url_for, flash, session
 )
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import URL, text
+from sqlalchemy import URL, text, or_
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
@@ -25,29 +25,30 @@ app.config["SECRET_KEY"] = os.getenv(
     "FLASK_SECRET_KEY",
     "change-this-development-secret"
 )
-
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-
-# Maximum total upload size: 30 MB per request
 app.config["MAX_CONTENT_LENGTH"] = 30 * 1024 * 1024
 
-# Supabase PostgreSQL configuration
+# SUPABASE DATABASE CONNECTION
 _db_host = os.getenv("SUPABASE_DB_HOST")
 _db_user = os.getenv("SUPABASE_DB_USER")
 _db_password = os.getenv("SUPABASE_DB_PASSWORD")
 _db_name = os.getenv("SUPABASE_DB_NAME", "postgres")
 _db_port = int(os.getenv("SUPABASE_DB_PORT", "5432"))
 
-if _db_host and _db_user and _db_password and "PASTE_" not in _db_password and "YOUR_" not in _db_password:
+if (
+    _db_host and _db_user and _db_password
+    and "PASTE_" not in _db_password
+    and "YOUR_" not in _db_password
+):
     app.config["SQLALCHEMY_DATABASE_URI"] = URL.create(
         drivername="postgresql+psycopg",
         username=_db_user,
         password=_db_password,
         host=_db_host,
         port=_db_port,
-        database=_db_name,
+        database=_db_name
     )
     DATABASE_PROVIDER = "Supabase PostgreSQL"
 else:
@@ -56,7 +57,7 @@ else:
 
 db = SQLAlchemy(app)
 
-# Evidence upload configuration
+# UPLOAD CONFIGURATION
 UPLOAD_FOLDER = os.path.join(
     app.root_path, "static", "uploads", "claims"
 )
@@ -104,7 +105,10 @@ class Claim(db.Model):
     )
 
     user_id = db.Column(
-        db.Integer, db.ForeignKey("users.id"), nullable=False, index=True
+        db.Integer,
+        db.ForeignKey("users.id"),
+        nullable=False,
+        index=True
     )
 
     vehicle = db.Column(db.String(120), nullable=False)
@@ -140,7 +144,9 @@ class Evidence(db.Model):
     id = db.Column(db.Integer, primary_key=True)
 
     claim_id = db.Column(
-        db.Integer, db.ForeignKey("claims.id"), nullable=False
+        db.Integer,
+        db.ForeignKey("claims.id"),
+        nullable=False
     )
 
     original_filename = db.Column(db.String(255), nullable=False)
@@ -155,7 +161,6 @@ class Evidence(db.Model):
     )
 
 
-# Create missing tables without deleting existing user accounts
 with app.app_context():
     db.create_all()
 
@@ -167,6 +172,7 @@ with app.app_context():
 def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
+
         if not session.get("user_id"):
             flash("Please log in to access your workspace.", "info")
             return redirect(url_for("login", next=request.path))
@@ -175,7 +181,10 @@ def login_required(view):
 
         if not user or not user.is_active:
             session.clear()
-            flash("Your session is no longer valid. Please log in again.", "warning")
+            flash(
+                "Your session is no longer valid. Please log in again.",
+                "warning"
+            )
             return redirect(url_for("login"))
 
         return view(*args, **kwargs)
@@ -188,10 +197,14 @@ def role_required(required_role):
         @wraps(view)
         @login_required
         def wrapped(*args, **kwargs):
+
             user = db.session.get(User, session["user_id"])
 
             if user.role != required_role:
-                flash("You don't have permission to access that page.", "danger")
+                flash(
+                    "You don't have permission to access that page.",
+                    "danger"
+                )
                 return redirect(url_for("dashboard_redirect"))
 
             return view(*args, **kwargs)
@@ -203,11 +216,22 @@ def role_required(required_role):
 
 @app.context_processor
 def inject_user():
+
     user = (
         db.session.get(User, session.get("user_id"))
         if session.get("user_id") else None
     )
-    return {"logged_in_user": user}
+
+    officer_claim_count = (
+        Claim.query.count()
+        if user and user.role == "officer"
+        else 0
+    )
+
+    return {
+        "logged_in_user": user,
+        "officer_claim_count": officer_claim_count
+    }
 
 
 # =========================================================
@@ -222,10 +246,18 @@ def allowed_file(filename):
 
 
 def generate_claim_reference():
-    while True:
-        reference = "CG-" + datetime.now().strftime("%Y%m%d") + "-" + secrets.token_hex(3).upper()
 
-        if not Claim.query.filter_by(claim_reference=reference).first():
+    while True:
+        reference = (
+            "CG-"
+            + datetime.now().strftime("%Y%m%d")
+            + "-"
+            + secrets.token_hex(3).upper()
+        )
+
+        if not Claim.query.filter_by(
+            claim_reference=reference
+        ).first():
             return reference
 
 
@@ -240,13 +272,23 @@ def home():
 
 @app.route("/db-test")
 def db_test():
+
     try:
         db.session.execute(text("SELECT 1"))
-        return f"Database connection successful! Connected to: {DATABASE_PROVIDER}"
+
+        return (
+            "Database connection successful! Connected to: "
+            + DATABASE_PROVIDER
+        )
+
     except Exception:
         db.session.rollback()
         app.logger.exception("Database connection test failed")
-        return "Database connection failed. Check your .env settings and terminal logs.", 500
+
+        return (
+            "Database connection failed. Check your .env settings.",
+            500
+        )
 
 
 # =========================================================
@@ -255,24 +297,37 @@ def db_test():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+
     if session.get("user_id"):
         return redirect(url_for("dashboard_redirect"))
 
     if request.method == "POST":
+
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
 
         user = User.query.filter_by(email=email).first()
 
-        if not user or not user.is_active or not user.check_password(password):
-            flash("Invalid email or password. Please try again.", "danger")
+        if (
+            not user
+            or not user.is_active
+            or not user.check_password(password)
+        ):
+            flash(
+                "Invalid email or password. Please try again.",
+                "danger"
+            )
             return render_template("auth/login.html"), 401
 
         session.clear()
         session["user_id"] = user.id
         session["user_role"] = user.role
 
-        flash(f"Welcome back, {user.full_name.split()[0]}!", "success")
+        flash(
+            f"Welcome back, {user.full_name.split()[0]}!",
+            "success"
+        )
+
         return redirect(url_for("dashboard_redirect"))
 
     return render_template("auth/login.html")
@@ -284,10 +339,12 @@ def login():
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
+
     if session.get("user_id"):
         return redirect(url_for("dashboard_redirect"))
 
     if request.method == "POST":
+
         full_name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
@@ -309,6 +366,7 @@ def register():
             flash("An account with this email already exists.", "warning")
 
         else:
+
             user = User(
                 full_name=full_name,
                 email=email,
@@ -320,7 +378,12 @@ def register():
 
             try:
                 db.session.commit()
-                flash("Your customer account has been created. You can now log in.", "success")
+
+                flash(
+                    "Your customer account has been created. You can now log in.",
+                    "success"
+                )
+
                 return redirect(url_for("login"))
 
             except IntegrityError:
@@ -333,6 +396,7 @@ def register():
 @app.route("/dashboard")
 @login_required
 def dashboard_redirect():
+
     user = db.session.get(User, session["user_id"])
 
     if user.role == "officer":
@@ -355,6 +419,7 @@ def logout():
 @app.route("/customer/dashboard")
 @role_required("customer")
 def customer_dashboard():
+
     user_id = session["user_id"]
 
     claims = (
@@ -365,19 +430,27 @@ def customer_dashboard():
         .all()
     )
 
-    total_claims = Claim.query.filter_by(user_id=user_id).count()
+    total_claims = Claim.query.filter_by(
+        user_id=user_id
+    ).count()
 
     pending_claims = Claim.query.filter(
         Claim.user_id == user_id,
-        Claim.status.in_(["Pending", "Under Review", "In Progress"])
+        Claim.status.in_([
+            "Pending",
+            "Under Review",
+            "In Progress"
+        ])
     ).count()
 
     approved_claims = Claim.query.filter_by(
-        user_id=user_id, status="Approved"
+        user_id=user_id,
+        status="Approved"
     ).count()
 
     attention_claims = Claim.query.filter_by(
-        user_id=user_id, status="Action Required"
+        user_id=user_id,
+        status="Action Required"
     ).count()
 
     return render_template(
@@ -401,9 +474,16 @@ def submit_claim():
     if request.method == "POST":
 
         vehicle = request.form.get("vehicle", "").strip()
-        registration = request.form.get("registration", "").strip().upper()
+        registration = request.form.get(
+            "registration", ""
+        ).strip().upper()
+
         policy = request.form.get("policy", "").strip()
-        accident_date_text = request.form.get("accident_date", "").strip()
+
+        accident_date_text = request.form.get(
+            "accident_date", ""
+        ).strip()
+
         location = request.form.get("location", "").strip()
         description = request.form.get("description", "").strip()
 
@@ -412,10 +492,13 @@ def submit_claim():
             if file and file.filename
         ]
 
-        # Required fields
         if not all([
-            vehicle, registration, policy,
-            accident_date_text, location, description
+            vehicle,
+            registration,
+            policy,
+            accident_date_text,
+            location,
+            description
         ]):
             flash("Please complete all required fields.", "danger")
             return redirect(url_for("submit_claim"))
@@ -429,29 +512,43 @@ def submit_claim():
             return redirect(url_for("submit_claim"))
 
         if len(description) < 20:
-            flash("Please provide an incident description of at least 20 characters.", "danger")
+            flash(
+                "Please provide an incident description of at least 20 characters.",
+                "danger"
+            )
             return redirect(url_for("submit_claim"))
 
         if len(description) > 5000:
-            flash("Incident description cannot exceed 5000 characters.", "danger")
+            flash(
+                "Incident description cannot exceed 5000 characters.",
+                "danger"
+            )
             return redirect(url_for("submit_claim"))
 
-        # Indian vehicle registration format, allowing common spacing variations
-        registration_compact = re.sub(r"[\s-]", "", registration)
+        registration_compact = re.sub(
+            r"[\s-]", "", registration
+        )
 
         registration_pattern = (
             r"^[A-Z]{2}\d{1,2}[A-Z]{1,3}\d{1,4}$"
         )
 
-        if not re.fullmatch(registration_pattern, registration_compact):
-            flash("Enter a valid vehicle registration number, e.g. KA01AB1234.", "danger")
+        if not re.fullmatch(
+            registration_pattern,
+            registration_compact
+        ):
+            flash(
+                "Enter a valid vehicle registration number, e.g. KA01AB1234.",
+                "danger"
+            )
             return redirect(url_for("submit_claim"))
 
-        # Accident date validation
         try:
             accident_date = datetime.strptime(
-                accident_date_text, "%Y-%m-%d"
+                accident_date_text,
+                "%Y-%m-%d"
             ).date()
+
         except ValueError:
             flash("Please enter a valid accident date.", "danger")
             return redirect(url_for("submit_claim"))
@@ -461,21 +558,30 @@ def submit_claim():
             return redirect(url_for("submit_claim"))
 
         if not uploaded_files:
-            flash("Please upload at least one vehicle damage photograph.", "danger")
+            flash(
+                "Please upload at least one vehicle damage photograph.",
+                "danger"
+            )
             return redirect(url_for("submit_claim"))
 
         if len(uploaded_files) > MAX_FILES:
-            flash(f"You can upload a maximum of {MAX_FILES} files.", "danger")
+            flash(
+                f"You can upload a maximum of {MAX_FILES} files.",
+                "danger"
+            )
             return redirect(url_for("submit_claim"))
 
         image_count = 0
 
         for file in uploaded_files:
+
             if not allowed_file(file.filename):
-                flash("Only JPG, JPEG, PNG, WEBP and PDF files are allowed.", "danger")
+                flash(
+                    "Only JPG, JPEG, PNG, WEBP and PDF files are allowed.",
+                    "danger"
+                )
                 return redirect(url_for("submit_claim"))
 
-            # Check file size before saving
             file.stream.seek(0, os.SEEK_END)
             file_size = file.stream.tell()
             file.stream.seek(0)
@@ -485,7 +591,10 @@ def submit_claim():
                 return redirect(url_for("submit_claim"))
 
             if file_size > MAX_FILE_SIZE:
-                flash("Each uploaded file must be 10 MB or smaller.", "danger")
+                flash(
+                    "Each uploaded file must be 10 MB or smaller.",
+                    "danger"
+                )
                 return redirect(url_for("submit_claim"))
 
             extension = file.filename.rsplit(".", 1)[1].lower()
@@ -494,10 +603,12 @@ def submit_claim():
                 image_count += 1
 
         if image_count == 0:
-            flash("At least one damage photograph is required. PDF documents alone are not sufficient.", "danger")
+            flash(
+                "At least one damage photograph is required.",
+                "danger"
+            )
             return redirect(url_for("submit_claim"))
 
-        # Create database claim
         claim = Claim(
             claim_reference=generate_claim_reference(),
             user_id=session["user_id"],
@@ -516,8 +627,8 @@ def submit_claim():
             db.session.add(claim)
             db.session.flush()
 
-            # Save files and their metadata
             for file in uploaded_files:
+
                 original_name = secure_filename(file.filename)
                 extension = original_name.rsplit(".", 1)[1].lower()
 
@@ -526,7 +637,8 @@ def submit_claim():
                 )
 
                 absolute_path = os.path.join(
-                    UPLOAD_FOLDER, stored_name
+                    UPLOAD_FOLDER,
+                    stored_name
                 )
 
                 file.save(absolute_path)
@@ -552,15 +664,20 @@ def submit_claim():
             return redirect(url_for("customer_claims"))
 
         except Exception:
+
             db.session.rollback()
 
-            # Remove uploaded files if database saving fails
             for path in saved_paths:
                 if os.path.exists(path):
                     os.remove(path)
 
             app.logger.exception("Claim submission failed")
-            flash("Your claim could not be submitted. Please try again.", "danger")
+
+            flash(
+                "Your claim could not be submitted. Please try again.",
+                "danger"
+            )
+
             return redirect(url_for("submit_claim"))
 
     return render_template("customer/submit_claim.html")
@@ -573,6 +690,7 @@ def submit_claim():
 @app.route("/customer/claims")
 @role_required("customer")
 def customer_claims():
+
     claims = (
         Claim.query
         .filter_by(user_id=session["user_id"])
@@ -587,27 +705,164 @@ def customer_claims():
 
 
 # =========================================================
-# OFFICER ROUTES
+# ADMIN / OFFICER DASHBOARD
 # =========================================================
 
 @app.route("/officer/dashboard")
 @role_required("officer")
 def officer_dashboard():
-    return render_template("officer/dashboard.html")
 
+    total_claims = Claim.query.count()
+
+    pending_claims = Claim.query.filter_by(
+        status="Pending"
+    ).count()
+
+    in_review_claims = Claim.query.filter_by(
+        status="Under Review"
+    ).count()
+
+    approved_claims = Claim.query.filter_by(
+        status="Approved"
+    ).count()
+
+    action_required_claims = Claim.query.filter_by(
+        status="Action Required"
+    ).count()
+
+    recent_claims = (
+        Claim.query
+        .order_by(Claim.submitted_at.desc())
+        .limit(5)
+        .all()
+    )
+
+    return render_template(
+        "officer/dashboard.html",
+        total_claims=total_claims,
+        pending_claims=pending_claims,
+        in_review_claims=in_review_claims,
+        approved_claims=approved_claims,
+        action_required_claims=action_required_claims,
+        recent_claims=recent_claims,
+        officer_claim_count=total_claims
+    )
+
+
+# =========================================================
+# ADMIN ALL CLAIMS
+# =========================================================
 
 @app.route("/officer/claims")
 @role_required("officer")
 def officer_claims():
-    return render_template("officer/claims.html")
+
+    search = request.args.get("q", "").strip()
+
+    query = Claim.query
+
+    if search:
+
+        pattern = f"%{search}%"
+
+        query = query.join(
+            User,
+            Claim.user_id == User.id
+        ).filter(
+            or_(
+                Claim.claim_reference.ilike(pattern),
+                Claim.vehicle.ilike(pattern),
+                Claim.registration.ilike(pattern),
+                User.full_name.ilike(pattern),
+                User.email.ilike(pattern)
+            )
+        )
+
+    claims = (
+        query
+        .order_by(Claim.submitted_at.desc())
+        .all()
+    )
+
+    return render_template(
+        "officer/claims.html",
+        claims=claims,
+        search=search,
+        officer_claim_count=Claim.query.count()
+    )
 
 
-@app.route("/officer/claims/<claim_id>")
+# =========================================================
+# ADMIN CLAIM DETAILS AND STATUS UPDATE
+# =========================================================
+
+@app.route(
+    "/officer/claims/<claim_id>",
+    methods=["GET", "POST"]
+)
 @role_required("officer")
 def officer_claim_detail(claim_id):
+
+    claim = Claim.query.filter_by(
+        claim_reference=claim_id
+    ).first_or_404()
+
+    if request.method == "POST":
+
+        new_status = request.form.get(
+            "status", ""
+        ).strip()
+
+        allowed_statuses = {
+            "Pending",
+            "Under Review",
+            "Approved",
+            "Rejected",
+            "Action Required"
+        }
+
+        if new_status not in allowed_statuses:
+
+            flash(
+                "Please select a valid claim status.",
+                "danger"
+            )
+
+        else:
+
+            try:
+                claim.status = new_status
+                db.session.commit()
+
+                flash(
+                    f"Status for {claim.claim_reference} updated to {new_status}.",
+                    "success"
+                )
+
+            except Exception:
+
+                db.session.rollback()
+
+                app.logger.exception(
+                    "Could not update claim status"
+                )
+
+                flash(
+                    "The claim status could not be updated. Please try again.",
+                    "danger"
+                )
+
+        return redirect(
+            url_for(
+                "officer_claim_detail",
+                claim_id=claim.claim_reference
+            )
+        )
+
     return render_template(
         "officer/claim_detail.html",
-        claim_id=claim_id
+        claim=claim,
+        officer_claim_count=Claim.query.count()
     )
 
 
@@ -622,16 +877,23 @@ def not_found(_error):
 
 @app.errorhandler(413)
 def file_too_large(_error):
-    flash("The total upload size cannot exceed 30 MB.", "danger")
+
+    flash(
+        "The total upload size cannot exceed 30 MB.",
+        "danger"
+    )
+
     return redirect(url_for("submit_claim"))
 
 
 # =========================================================
-# CREATE OFFICER FROM TERMINAL
+# CREATE OFFICER ACCOUNT FROM TERMINAL
 # =========================================================
 
 def create_officer_from_terminal():
+
     with app.app_context():
+
         db.create_all()
 
         print("\nCreate ClaimGuard insurance officer account")
@@ -645,10 +907,19 @@ def create_officer_from_terminal():
             "Officer password (minimum 8 characters): "
         )
 
-        confirm = getpass.getpass("Confirm password: ")
+        confirm = getpass.getpass(
+            "Confirm password: "
+        )
 
-        if not full_name or not email or len(password) < 8 or password != confirm:
-            print("Account not created. Check the name, email and password requirements.")
+        if (
+            not full_name
+            or not email
+            or len(password) < 8
+            or password != confirm
+        ):
+            print(
+                "Account not created. Check the name, email and password requirements."
+            )
             return
 
         if User.query.filter_by(email=email).first():
@@ -667,15 +938,26 @@ def create_officer_from_terminal():
         try:
             db.session.commit()
             print(f"Officer account created for {email}.")
+
         except IntegrityError:
             db.session.rollback()
             print("Could not create officer account.")
 
 
+# =========================================================
+# RUN APPLICATION
+# =========================================================
+
 if __name__ == "__main__":
+
     if len(sys.argv) > 1 and sys.argv[1] == "create-officer":
+
         create_officer_from_terminal()
+
     else:
+
         app.run(
-            debug=os.getenv("FLASK_DEBUG", "true").lower() == "true"
+            debug=os.getenv(
+                "FLASK_DEBUG", "true"
+            ).lower() == "true"
         )

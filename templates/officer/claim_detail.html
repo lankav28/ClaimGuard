@@ -1,11 +1,232 @@
-{% extends "base.html" %}{% block title %}Review claim{% endblock %}
+
+{% extends "base.html" %}
+{% block title %}Review claim{% endblock %}
+
 {% block content %}
-<div class="app-layout">{% set role='officer' %}{% set active='claims' %}{% include 'components/sidebar.html' %}
-<section class="app-main"><div class="page-heading"><a class="back-link" href="{{ url_for('officer_claims') }}">← Back to claims</a><div class="eyebrow">CLAIM REVIEW · {{ claim_id }}</div><h1>Claim assessment</h1><p>Review the submitted information and analysis indicators.</p></div>
-<div class="dashboard-columns detail-columns"><div class="content-card"><div class="card-heading"><div><h2>Claim information</h2><p>Sample details for interface preview.</p></div><span class="badge badge-review">Under review</span></div>
-<div class="detail-grid"><div><small>Claim ID</small><strong>{{ claim_id }}</strong></div><div><small>Vehicle</small><strong>Hyundai i20</strong></div><div><small>Registration</small><strong>KA 01 AB 1234</strong></div><div><small>Accident date</small><strong>10 Nov 2026</strong></div><div><small>Policy number</small><strong>POL-XXXX-123</strong></div><div><small>Claimant</small><strong>Alex Morgan</strong></div></div>
-<div class="form-divider"></div><h3>Incident description</h3><p class="body-copy">The customer reports front bumper damage following a minor road accident. Supporting photographs were included with the submission.</p>
-<div class="form-divider"></div><h3>Evidence analysis</h3><div class="analysis-placeholder"><span>⌕</span><strong>AI analysis will appear here</strong><p>Connect the Computer Vision service to display damage findings.</p></div></div>
-<div class="content-card"><h2>Review indicators</h2><p class="subtle-copy">Demo placeholders — not real model output.</p><div class="indicator-row"><span>Image integrity</span><b class="badge badge-neutral">Not checked</b></div><div class="indicator-row"><span>Duplicate evidence</span><b class="badge badge-neutral">Not checked</b></div><div class="indicator-row"><span>Damage analysis</span><b class="badge badge-neutral">Not run</b></div><div class="form-divider"></div><h3>Officer decision</h3><p class="subtle-copy">Decision actions will be connected to the backend later.</p><button class="btn btn-primary btn-full" type="button" disabled>Approve claim (later)</button><button class="btn btn-light btn-full" type="button" disabled>Request more information (later)</button></div></div>
-</section></div>
+
+<div class="app-layout">
+
+    {% set role='officer' %}
+    {% set active='claims' %}
+    {% include 'components/sidebar.html' %}
+
+    <section class="app-main">
+
+        <div class="page-heading">
+
+            <a class="back-link"
+               href="{{ url_for('officer_claims') }}">
+                ← Back to claims
+            </a>
+
+            <div class="eyebrow">
+                CLAIM REVIEW · {{ claim.claim_reference }}
+            </div>
+
+            <h1>Claim assessment</h1>
+
+            <p>
+                Actual customer submission retrieved from Supabase.
+            </p>
+
+        </div>
+
+        <div class="dashboard-columns detail-columns">
+
+            <div class="content-card">
+
+                <div class="card-heading">
+
+                    <div>
+                        <h2>Claim information</h2>
+
+                        <p>
+                            Submitted by {{ claim.customer.full_name }}
+                        </p>
+                    </div>
+
+                    <span class="badge badge-review">
+                        {{ claim.status }}
+                    </span>
+
+                </div>
+
+                <div class="detail-grid">
+
+                    <div>
+                        <small>Claim ID</small>
+                        <strong>{{ claim.claim_reference }}</strong>
+                    </div>
+
+                    <div>
+                        <small>Customer</small>
+                        <strong>{{ claim.customer.full_name }}</strong>
+                    </div>
+
+                    <div>
+                        <small>Email</small>
+                        <strong>{{ claim.customer.email }}</strong>
+                    </div>
+
+                    <div>
+                        <small>Vehicle</small>
+                        <strong>{{ claim.vehicle }}</strong>
+                    </div>
+
+                    <div>
+                        <small>Registration</small>
+                        <strong>{{ claim.registration }}</strong>
+                    </div>
+
+                    <div>
+                        <small>Policy number</small>
+                        <strong>{{ claim.policy_number }}</strong>
+                    </div>
+
+                    <div>
+                        <small>Accident date</small>
+                        <strong>
+                            {{ claim.accident_date.strftime('%d %b %Y') }}
+                        </strong>
+                    </div>
+
+                    <div>
+                        <small>Accident location</small>
+                        <strong>{{ claim.location }}</strong>
+                    </div>
+
+                    <div>
+                        <small>Submitted</small>
+                        <strong>
+                            {% if claim.submitted_at %}
+                                {{ claim.submitted_at.strftime('%d %b %Y, %I:%M %p') }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </strong>
+                    </div>
+
+                </div>
+
+                <div class="form-divider"></div>
+
+                <h3>Incident description</h3>
+
+                <p class="body-copy" style="white-space:pre-wrap;">
+                    {{ claim.description }}
+                </p>
+
+                <div class="form-divider"></div>
+
+                <h3>
+                    Uploaded evidence ({{ claim.evidence|length }})
+                </h3>
+
+                {% if claim.evidence %}
+
+                    <div class="evidence-list">
+
+                        {% for item in claim.evidence %}
+
+                            <div style="padding:12px 0;border-bottom:1px solid #edf1f6;">
+
+                                <strong>
+                                    {{ item.original_filename }}
+                                </strong>
+
+                                <small style="display:block;color:#8290a1;">
+                                    {{ item.file_type|upper }}
+                                </small>
+
+                                <a
+                                    href="{{ url_for('static', filename=item.file_path) }}"
+                                    target="_blank"
+                                    rel="noopener"
+                                >
+                                    View / open file ↗
+                                </a>
+
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                {% else %}
+
+                    <p class="subtle-copy">
+                        No evidence files are attached to this claim.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+            <div class="content-card">
+
+                <h2>Update claim status</h2>
+
+                <p class="subtle-copy">
+                    Choose the latest review status. The customer
+                    will see the updated status in their claim history.
+                </p>
+
+                <form method="POST"
+                      class="form-stack"
+                      style="margin-top:18px;">
+
+                    <label for="status">
+                        Claim status
+                    </label>
+
+                    <select id="status" name="status" required>
+
+                        {% for status in [
+                            "Pending",
+                            "Under Review",
+                            "Approved",
+                            "Rejected",
+                            "Action Required"
+                        ] %}
+
+                            <option
+                                value="{{ status }}"
+                                {% if claim.status == status %}
+                                    selected
+                                {% endif %}
+                            >
+                                {{ status }}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                    <button
+                        class="btn btn-primary btn-full"
+                        type="submit"
+                    >
+                        Save status
+                    </button>
+
+                </form>
+
+                <div class="form-divider"></div>
+
+                <h3>Review indicators</h3>
+
+                <p class="subtle-copy">
+                    AI image integrity, duplicate detection and
+                    damage assessment have not yet been connected
+                    to this module.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
 {% endblock %}

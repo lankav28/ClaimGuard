@@ -1,11 +1,156 @@
-{% extends "base.html" %}{% block title %}Claim queue{% endblock %}
+
+{% extends "base.html" %}
+{% block title %}Claim queue{% endblock %}
+
 {% block content %}
-<div class="app-layout">{% set role='officer' %}{% set active='claims' %}{% include 'components/sidebar.html' %}
-<section class="app-main"><div class="page-heading"><div class="eyebrow">REVIEW WORKSPACE</div><h1>Claim review queue</h1><p>Review submitted claims and prioritise cases that need attention.</p></div>
-<div class="content-card"><div class="card-heading"><div><h2>All incoming claims</h2><p>Sample claim records for demonstration.</p></div><input class="search-input" placeholder="Search claim ID or vehicle"></div>
-<div class="table-wrap"><table><thead><tr><th>CLAIM ID</th><th>VEHICLE</th><th>SUBMITTED</th><th>AI REVIEW</th><th>STATUS</th><th></th></tr></thead><tbody>
-<tr><td class="strong-cell">CG-1024</td><td>Hyundai i20</td><td>12 Nov 2026</td><td><span class="badge badge-neutral">Awaiting</span></td><td><span class="badge badge-review">Pending</span></td><td><a href="{{ url_for('officer_claim_detail', claim_id='CG-1024') }}">Review →</a></td></tr>
-<tr><td class="strong-cell">CG-1023</td><td>Honda City</td><td>12 Nov 2026</td><td><span class="badge badge-attention">Flagged</span></td><td><span class="badge badge-attention">Attention</span></td><td><a href="{{ url_for('officer_claim_detail', claim_id='CG-1023') }}">Review →</a></td></tr>
-<tr><td class="strong-cell">CG-1022</td><td>Tata Nexon</td><td>11 Nov 2026</td><td><span class="badge badge-neutral">Awaiting</span></td><td><span class="badge badge-review">Pending</span></td><td><a href="{{ url_for('officer_claim_detail', claim_id='CG-1022') }}">Review →</a></td></tr>
-</tbody></table></div></div></section></div>
+
+<div class="app-layout">
+
+    {% set role='officer' %}
+    {% set active='claims' %}
+    {% include 'components/sidebar.html' %}
+
+    <section class="app-main">
+
+        <div class="page-heading">
+            <div class="eyebrow">REVIEW WORKSPACE</div>
+
+            <h1>Claim review queue</h1>
+
+            <p>
+                All customer claims retrieved from the database.
+            </p>
+        </div>
+
+        <div class="content-card">
+
+            <div class="card-heading">
+
+                <div>
+                    <h2>All incoming claims</h2>
+                    <p>{{ claims|length }} matching claim(s)</p>
+                </div>
+
+                <form method="get"
+                      action="{{ url_for('officer_claims') }}"
+                      style="display:flex;gap:8px;">
+
+                    <input
+                        class="search-input"
+                        type="search"
+                        name="q"
+                        value="{{ search }}"
+                        placeholder="Search ID, customer or vehicle"
+                    >
+
+                    <button class="btn btn-primary" type="submit">
+                        Search
+                    </button>
+
+                    {% if search %}
+                        <a class="btn btn-light"
+                           href="{{ url_for('officer_claims') }}">
+                            Clear
+                        </a>
+                    {% endif %}
+
+                </form>
+
+            </div>
+
+            <div class="table-wrap">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>CLAIM ID</th>
+                            <th>CUSTOMER</th>
+                            <th>VEHICLE</th>
+                            <th>REGISTRATION</th>
+                            <th>ACCIDENT DATE</th>
+                            <th>SUBMITTED</th>
+                            <th>STATUS</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for claim in claims %}
+
+                        <tr>
+
+                            <td class="strong-cell">
+                                {{ claim.claim_reference }}
+                            </td>
+
+                            <td>
+                                {{ claim.customer.full_name }}
+                                <br>
+                                <small>{{ claim.customer.email }}</small>
+                            </td>
+
+                            <td>{{ claim.vehicle }}</td>
+
+                            <td>{{ claim.registration }}</td>
+
+                            <td>
+                                {{ claim.accident_date.strftime('%d %b %Y') }}
+                            </td>
+
+                            <td>
+                                {% if claim.submitted_at %}
+                                    {{ claim.submitted_at.strftime('%d %b %Y, %I:%M %p') }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <span class="badge badge-review">
+                                    {{ claim.status }}
+                                </span>
+                            </td>
+
+                            <td>
+                                <a href="{{ url_for('officer_claim_detail', claim_id=claim.claim_reference) }}">
+                                    Review →
+                                </a>
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="8"
+                                style="text-align:center;padding:35px;">
+
+                                <strong>No claims found.</strong>
+
+                                <p>
+                                    {% if search %}
+                                        Try another search term.
+                                    {% else %}
+                                        Customer submissions will appear here automatically.
+                                    {% endif %}
+                                </p>
+
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        </div>
+
+    </section>
+
+</div>
+
 {% endblock %}

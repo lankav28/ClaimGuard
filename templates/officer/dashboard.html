@@ -1,10 +1,157 @@
-{% extends "base.html" %}{% block title %}Officer dashboard{% endblock %}
+
+{% extends "base.html" %}
+{% block title %}Admin dashboard{% endblock %}
+
 {% block content %}
-<div class="app-layout">{% set role='officer' %}{% set active='dashboard' %}{% include 'components/sidebar.html' %}
-<section class="app-main"><div class="app-topline"><div><div class="eyebrow">INSURANCE OFFICER WORKSPACE</div><h1>Claims overview</h1><p>Monitor incoming claims and review activity.</p></div><a class="btn btn-primary" href="{{ url_for('officer_claims') }}">View claim queue →</a></div>
-<div class="stat-grid"><div class="stat-card"><span>Total claims</span><strong>128</strong><small class="stat-neutral">All submissions</small></div><div class="stat-card"><span>Pending review</span><strong>24</strong><small class="stat-blue">Require assessment</small></div><div class="stat-card"><span>Flagged for review</span><strong>07</strong><small class="stat-orange">Risk indicators present</small></div><div class="stat-card"><span>Reviewed this week</span><strong>36</strong><small class="stat-green">Sample metric</small></div></div>
-<div class="dashboard-columns"><div class="content-card"><div class="card-heading"><div><h2>Recent claims</h2><p>Latest items in the review queue.</p></div><a class="text-link" href="{{ url_for('officer_claims') }}">View all →</a></div><div class="mini-claim"><div class="claim-avatar">HY</div><div class="mini-claim-main"><strong>CG-1024 · Hyundai i20</strong><small>Submitted 12 Nov · Front bumper damage</small></div><span class="badge badge-review">Pending</span></div><div class="mini-claim"><div class="claim-avatar">HC</div><div class="mini-claim-main"><strong>CG-1023 · Honda City</strong><small>Submitted 12 Nov · Side panel damage</small></div><span class="badge badge-attention">Flagged</span></div><div class="mini-claim"><div class="claim-avatar">TN</div><div class="mini-claim-main"><strong>CG-1022 · Tata Nexon</strong><small>Submitted 11 Nov · Rear damage</small></div><span class="badge badge-review">Pending</span></div></div>
-<div class="content-card priority-card"><div class="eyebrow">REVIEW PRIORITY</div><div class="priority-number">07</div><h3>Claims flagged</h3><p>These sample claims have indicators that may need additional human review.</p><a class="text-link" href="{{ url_for('officer_claims') }}">Open review queue →</a><div class="priority-decoration">◇</div></div></div>
-<div class="info-banner"><span class="info-symbol">i</span><div><strong>Decision support only</strong><p>AI outputs and security flags should assist an authorised officer. They do not independently establish fraud or approve/reject a claim.</p></div></div>
-</section></div>
+<div class="app-layout">
+
+    {% set role='officer' %}
+    {% set active='dashboard' %}
+    {% include 'components/sidebar.html' %}
+
+    <section class="app-main">
+
+        <div class="app-topline">
+            <div>
+                <div class="eyebrow">INSURANCE OFFICER WORKSPACE</div>
+                <h1>Claims overview</h1>
+                <p>Live overview of claims submitted by customers.</p>
+            </div>
+
+            <a class="btn btn-primary"
+               href="{{ url_for('officer_claims') }}">
+                View all claims →
+            </a>
+        </div>
+
+        <div class="stat-grid">
+
+            <div class="stat-card">
+                <span>Total claims</span>
+                <strong>{{ total_claims }}</strong>
+                <small>All customer submissions</small>
+            </div>
+
+            <div class="stat-card">
+                <span>Pending</span>
+                <strong>{{ pending_claims }}</strong>
+                <small class="stat-blue">Awaiting review</small>
+            </div>
+
+            <div class="stat-card">
+                <span>Under review</span>
+                <strong>{{ in_review_claims }}</strong>
+                <small class="stat-orange">Being assessed</small>
+            </div>
+
+            <div class="stat-card">
+                <span>Approved</span>
+                <strong>{{ approved_claims }}</strong>
+                <small class="stat-green">Decision completed</small>
+            </div>
+
+        </div>
+
+        <div class="content-card">
+
+            <div class="card-heading">
+                <div>
+                    <h2>Recently submitted claims</h2>
+                    <p>Latest claims retrieved directly from Supabase.</p>
+                </div>
+
+                <a class="text-link"
+                   href="{{ url_for('officer_claims') }}">
+                    View all →
+                </a>
+            </div>
+
+            <div class="table-wrap">
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>CLAIM ID</th>
+                            <th>CUSTOMER</th>
+                            <th>VEHICLE</th>
+                            <th>SUBMITTED</th>
+                            <th>STATUS</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for claim in recent_claims %}
+
+                        <tr>
+                            <td class="strong-cell">
+                                {{ claim.claim_reference }}
+                            </td>
+
+                            <td>
+                                {{ claim.customer.full_name }}
+                            </td>
+
+                            <td>{{ claim.vehicle }}</td>
+
+                            <td>
+                                {% if claim.submitted_at %}
+                                    {{ claim.submitted_at.strftime('%d %b %Y, %I:%M %p') }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <span class="badge badge-review">
+                                    {{ claim.status }}
+                                </span>
+                            </td>
+
+                            <td>
+                                <a href="{{ url_for('officer_claim_detail', claim_id=claim.claim_reference) }}">
+                                    Review →
+                                </a>
+                            </td>
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="6"
+                                style="text-align:center;padding:35px;">
+
+                                <strong>No claims submitted yet.</strong>
+
+                                <p>
+                                    New customer submissions will appear here.
+                                </p>
+
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+                </table>
+
+            </div>
+        </div>
+
+        <div class="info-banner">
+            <span class="info-symbol">i</span>
+
+            <div>
+                <strong>Live database information</strong>
+
+                <p>
+                    These records and statistics are loaded from the
+                    same database used by the customer claim submission form.
+                </p>
+            </div>
+        </div>
+
+    </section>
+</div>
 {% endblock %}
