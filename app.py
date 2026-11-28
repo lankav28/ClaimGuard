@@ -161,6 +161,38 @@ class Evidence(db.Model):
     )
 
 
+class ClaimReview(db.Model):
+    """A dated review note recorded by an insurance officer for a claim."""
+
+    __tablename__ = "claim_reviews"
+
+    id = db.Column(db.Integer, primary_key=True)
+    claim_id = db.Column(
+        db.Integer,
+        db.ForeignKey("claims.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+    officer_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id"),
+        nullable=False,
+        index=True
+    )
+    review_note = db.Column(db.Text, nullable=False)
+    reviewed_at = db.Column(
+        db.DateTime(timezone=True),
+        server_default=db.func.now(),
+        nullable=False
+    )
+
+    claim = db.relationship(
+        "Claim",
+        backref=db.backref("review_notes", lazy=True)
+    )
+    officer = db.relationship("User")
+
+
 with app.app_context():
     db.create_all()
 
@@ -807,48 +839,51 @@ def officer_claim_detail(claim_id):
         claim_reference=claim_id
     ).first_or_404()
 
+    allowed_statuses = {
+        "Pending",
+        "Under Review",
+        "Approved",
+        "Rejected",
+        "Action Required"
+    }
+
     if request.method == "POST":
 
-        new_status = request.form.get(
-            "status", ""
-        ).strip()
-
-        allowed_statuses = {
-            "Pending",
-            "Under Review",
-            "Approved",
-            "Rejected",
-            "Action Required"
-        }
+        new_status = request.form.get("status", "").strip()
+        review_note = request.form.get("review_note", "").strip()
 
         if new_status not in allowed_statuses:
+            flash("Please select a valid claim status.", "danger")
 
-            flash(
-                "Please select a valid claim status.",
-                "danger"
-            )
+        elif not review_note:
+            flash("Please enter a review note before saving.", "danger")
+
+        elif len(review_note) > 2000:
+            flash("Review notes cannot exceed 2000 characters.", "danger")
 
         else:
-
             try:
+                review = ClaimReview(
+                    claim_id=claim.id,
+                    officer_id=session["user_id"],
+                    review_note=review_note
+                )
+
                 claim.status = new_status
+                db.session.add(review)
                 db.session.commit()
 
                 flash(
-                    f"Status for {claim.claim_reference} updated to {new_status}.",
+                    f"Review saved and status for {claim.claim_reference} "
+                    f"updated to {new_status}.",
                     "success"
                 )
 
             except Exception:
-
                 db.session.rollback()
-
-                app.logger.exception(
-                    "Could not update claim status"
-                )
-
+                app.logger.exception("Could not save claim review")
                 flash(
-                    "The claim status could not be updated. Please try again.",
+                    "The claim review could not be saved. Please try again.",
                     "danger"
                 )
 
@@ -859,12 +894,19 @@ def officer_claim_detail(claim_id):
             )
         )
 
+    review_notes = (
+        ClaimReview.query
+        .filter_by(claim_id=claim.id)
+        .order_by(ClaimReview.reviewed_at.desc(), ClaimReview.id.desc())
+        .all()
+    )
+
     return render_template(
         "officer/claim_detail.html",
         claim=claim,
+        review_notes=review_notes,
         officer_claim_count=Claim.query.count()
     )
-
 
 # =========================================================
 # ERROR HANDLERS
