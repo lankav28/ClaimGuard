@@ -36,9 +36,9 @@ The application aims to simplify the vehicle insurance claim process by providin
 
 | Team Member | Contribution |
 |---|---|
-| [MB Kaveramma] | [Full Stack Development] |
-| [Jenat Joseph] | [Computer Vision] |
-| [Parvanendu Praveen] | [CyberSecurity] |
+| MB Kaveramma | Full Stack Development |
+| Jenat Joseph | Computer Vision |
+| Parvanendu Praveen | CyberSecurity |
 
 
 ## Included Features
